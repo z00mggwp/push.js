@@ -1,89 +1,39 @@
-'use strict';
+/* Push.js service worker: shows what happens to notifications to the page that created them. Serve this file from the
+   root of your website. If you already have a service worker, use importScripts('/serviceWorker.min.js') in it. */
+(function () {
+    'use strict';
 
-function isFunction(obj) {
-    return obj && {}.toString.call(obj) === '[object Function]';
-}
-
-function runFunctionString(funcStr) {
-    if (funcStr.trim().length > 0) {
-        var func = new Function(funcStr);
-        if (isFunction(func)) {
-            func();
-        }
+    function tell(notification, action) {
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (pages) {
+            pages.forEach(function (page) {
+                page.postMessage({ from: 'push.js', key: notification.data.key, action: action });
+            });
+            return pages;
+        });
     }
-}
 
-self.addEventListener('message', function(event) {
-    self.client = event.source;
-});
+    function ours(event) {
+        return event.notification.data && event.notification.data.from === 'push.js';
+    }
 
-self.onnotificationclose = function(event) {
-    runFunctionString(event.notification.data.onClose);
+    self.addEventListener('notificationclose', function (event) {
+        if (ours(event)) event.waitUntil(tell(event.notification, 'close'));
+    });
 
-    /* Tell Push to execute close callback */
-    self.client.postMessage(
-        JSON.stringify({
-            id: event.notification.data.id,
-            action: 'close'
-        })
-    );
-};
-
-self.onnotificationclick = function(event) {
-    var link, origin, href;
-
-    if (
-        typeof event.notification.data.link !== 'undefined' &&
-        event.notification.data.link !== null
-    ) {
-        origin = event.notification.data.origin;
-        link = event.notification.data.link;
-        href = origin.substring(0, origin.indexOf('/', 8)) + '/';
-
-        /* Removes prepending slash, as we don't need it */
-        if (link[0] === '/') {
-            link = link.length > 1 ? link.substring(1, link.length) : '';
-        }
-
+    self.addEventListener('notificationclick', function (event) {
+        if (!ours(event)) return;
+        var link = event.notification.data.link;
         event.notification.close();
-
-        /* This looks to see if the current is already open and focuses if it is */
         event.waitUntil(
-            clients
-                .matchAll({
-                    type: 'window'
+            tell(event.notification, 'click')
+                .then(function (pages) {
+                    var same = function (page) { return page.url.replace(/[/#]+$/, '') === link.replace(/[/#]+$/, ''); };
+                    if (!link) return pages.length ? pages[0].focus() : undefined;
+                    var open = pages.filter(same)[0];
+                    return open ? open.focus() : self.clients.openWindow(link);
                 })
-                .then(function(clientList) {
-                    var client, full_url;
-
-                    for (var i = 0; i < clientList.length; i++) {
-                        client = clientList[i];
-                        full_url = href + link;
-
-                        /* Covers case where full_url might be http://example.com/john and the client URL is http://example.com/john/ */
-                        if (
-                            full_url[full_url.length - 1] !== '/' &&
-                            client.url[client.url.length - 1] === '/'
-                        ) {
-                            full_url += '/';
-                        }
-
-                        if (client.url === full_url && 'focus' in client) {
-                            return client.focus();
-                        }
-                    }
-
-                    if (clients.openWindow) {
-                        return clients.openWindow('/' + link);
-                    }
-                })
-                .catch(function(error) {
-                    throw new Error(
-                        'A ServiceWorker error occurred: ' + error.message
-                    );
-                })
+                .catch(function () {})
+                .then(function () { return tell(event.notification, 'close'); })
         );
-    }
-
-    runFunctionString(event.notification.data.onClick);
-};
+    });
+})();

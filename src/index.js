@@ -1,4 +1,3 @@
-// @flow
-import { Push } from 'push';
+import { Push } from './push.js';
 
-export default new Push(typeof window !== 'undefined' ? window : global);
+export default new Push(typeof window !== 'undefined' ? window : globalThis);

@@ -1,55 +1,57 @@
-<div align="center">
-    
-[<img src="https://raw.githubusercontent.com/Nickersoft/push.js/master/logo.png" width="250">](http://pushjs.org)
-<br/><br/>
+# Push
 
-[![Build Status](https://img.shields.io/travis/Nickersoft/push.js.svg)](https://travis-ci.org/Nickersoft/push.js) 
-[![Coverage Status](https://img.shields.io/coveralls/Nickersoft/push.js.svg)](https://coveralls.io/github/Nickersoft/push.js?branch=master) 
-[![Known Vulnerabilities](https://snyk.io/test/github/nickersoft/push.js/badge.svg)](https://snyk.io/test/github/nickersoft/push.js) 
-[![Maintainability](https://api.codeclimate.com/v1/badges/52747084d9786c1570df/maintainability)](https://codeclimate.com/github/Nickersoft/push.js/maintainability)
+[![Test](https://github.com/z00mggwp/push.js/actions/workflows/test.yml/badge.svg)](https://github.com/z00mggwp/push.js/actions/workflows/test.yml)
 
-[![npm version](https://img.shields.io/npm/v/push.js.svg)](https://npmjs.com/package/push.js) 
-[![npm](https://img.shields.io/npm/dm/push.js.svg)](https://npmjs.com/package/push.js)
-[![Greenkeeper badge](https://badges.greenkeeper.io/Nickersoft/push.js.svg)](https://greenkeeper.io/) 
+Notifications for websites, with one API for desktop and Android browsers. A maintained fork of [push.js](https://github.com/Nickersoft/push.js) by Tyler Nickerson, which is archived. It is an independent continuation and is not run by the original author.
 
-*Now a proud user of*
-
-[<img src="https://raw.githubusercontent.com/Nickersoft/push.js/master/browserstack.png" width="200px" />](https://browserstack.com)
-
-</div>
-
-> ## Important Notice
-> Push is currently looking for co-maintainers of the repo. The guy who originally made this library, [Tyler Nickerson](https://tylernickerson.com), while still visiting this repo from time to time, is busy trying to work on his company [Linguistic](https://github.com/linguistic) right now. As a result, he may not have time to answer everyone or fix bugs as quickly as they would like him too. If you find it pretty easy to find your way around this code and think you could help some people out, shoot me a message at [nickersoft@gmail.com](mailto:nickersoft@gmail.com) and let's talk.
-
-### What is Push? ###
-
-Push is the fastest way to get up and running with Javascript desktop notifications. A fairly new addition to the
-official specification, the Notification API allows modern browsers such as Chrome, Safari, Firefox, and IE 9+ to push
-notifications to a user's desktop. Push acts as a cross-browser solution to this API, falling back to use  older
-implementations if the user's browser does not support the new API.
-
-You can quickly install Push via [npm](http://npmjs.com):
-
-```
-npm install push.js --save
+```js
+button.onclick = () =>
+    Push.create('Your order is ready', {
+        body: 'Pick it up at the counter.',
+        icon: '/icon.png',
+        link: '/orders/42',
+        onClick: () => console.log('clicked')
+    });
 ```
 
-Or, if you want something a little more lightweight, you can give [Bower](http://bower.io) a try:
+It asks for permission when needed. On Android, where websites cannot show notifications directly, it uses a service worker.
 
+## Install
+
+Not on npm yet, so install it from GitHub under the name your code already uses:
+
+```sh
+npm install push.js@github:z00mggwp/push.js
 ```
-bower install push.js --save
-```
 
-### Full Documentation ###
-Full documentation for Push can be found at the project's new homepage [https://pushjs.org](https://pushjs.org).
-See you there!
+Or copy [`bin/push.min.js`](bin/push.min.js) and use `<script src="push.min.js"></script>`.
 
-### Development ###
+For Android, also copy [`bin/serviceWorker.min.js`](bin/serviceWorker.min.js) to the root of your website. If you already have a service worker, add `importScripts('/serviceWorker.min.js')` to it and set `Push.config({ serviceWorker: '/your-worker.js' })`.
 
-If you feel like this library is your jam and you want to contribute (or you think I'm an idiot who missed something),
-check out Push's neat [contributing guidelines](CONTRIBUTING.md) on how you can make your mark.
+Your site must use https (`localhost` works too).
 
-### Credits ###
+## Use
+
+- `Push.create(title, options)` returns a promise with `{ get(), close() }`
+- Options: `body`, `icon`, `image`, `badge`, `link`, `timeout` (ms), `tag`, `silent`, `requireInteraction`, `vibrate`, `data`, `lang`, `dir`, `renotify`, `timestamp`, and the functions `onShow`, `onClick`, `onClose`, `onError`
+- `Push.close(tag)`, `Push.clear()`, `Push.count()`, `Push.supported()`
+- `Push.Permission.request()`, `.has()`, `.get()`
+- `Push.config({ serviceWorker, fallback })`: `fallback(options)` is called in browsers without notifications
+
+## Good to know
+
+- Browsers only ask for permission after a click. Call `create()` or `request()` in a click handler.
+- Notifications are shown while your page is open. To reach people when it is closed you need a server and the [Push API](https://developer.mozilla.org/docs/Web/API/Push_API); this library does not do that.
+- On an iPhone, notifications only work when the website was added to the home screen.
+- When a page on Android was closed and someone clicks its notification, `link` still opens but `onClick` cannot run.
+
+Coming from version 1? See the [changelog](CHANGELOG.md): update `serviceWorker.min.js` too.
+
+## Develop
+
+`npm install`, then `npm test`. It runs the original tests in Chrome or Edge, and tests for Android with stand-ins.
+
+## Credits
 Push is based off the following work:
 
 1. [HTML5-Desktop-Notifications](https://github.com/ttsvetko/HTML5-Desktop-Notifications) by [Tsvetan Tsvetkov](https://github.com/ttsvetko)
