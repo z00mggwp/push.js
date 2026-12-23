@@ -1,3 +1,5 @@
+> **Note:** This fork is no longer actively maintained. The code and releases stay available.
+
 # Push
 
 [![Test](https://github.com/z00mggwp/push.js/actions/workflows/test.yml/badge.svg)](https://github.com/z00mggwp/push.js/actions/workflows/test.yml)
